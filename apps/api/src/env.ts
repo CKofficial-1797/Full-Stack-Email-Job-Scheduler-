@@ -11,6 +11,7 @@ const environmentSchema = z.object({
     .url()
     .default('postgresql://reachinbox:reachinbox@localhost:5432/reachinbox?schema=public'),
   REDIS_URL: z.string().url().default('redis://localhost:6379'),
+  ELASTICSEARCH_NODE: z.string().url().default('http://localhost:9200'),
   SESSION_SECRET: z.string().min(32).default('development-only-session-secret-change-me'),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().max(100).default(5),
   MIN_SEND_INTERVAL_MS: z.coerce.number().int().positive().default(2_000),

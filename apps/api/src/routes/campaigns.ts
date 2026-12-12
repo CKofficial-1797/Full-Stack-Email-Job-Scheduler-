@@ -9,6 +9,7 @@ import { prisma } from '../db/prisma.js';
 import { AppError } from '../middleware/errors.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { enqueueCampaignEmailJobs } from '../services/scheduler.js';
+import { syncEmailJobsSearchIndex } from '../services/email-search.js';
 import { parseLeadFile } from '../utils/lead-parser.js';
 
 export const campaignRouter = Router();
@@ -214,6 +215,12 @@ campaignRouter.post('/', upload.single('leads'), async (request, response, next)
     });
 
     await enqueueCampaignEmailJobs(emailJobs);
+    void syncEmailJobsSearchIndex(emailJobs.map((emailJob) => emailJob.id)).catch((error) => {
+      console.error('Unable to index new campaign email jobs:', error);
+    });
+    void syncEmailJobsSearchIndex(emailJobs.map((emailJob) => emailJob.id)).catch((error) => {
+      console.error('Unable to index new campaign email jobs:', error);
+    });
     response.status(201).json(responsePayload);
   } catch (error) {
     if (error instanceof z.ZodError) {

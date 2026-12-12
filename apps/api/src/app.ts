@@ -12,6 +12,7 @@ import { authRouter } from './routes/auth.js';
 import { campaignRouter } from './routes/campaigns.js';
 import { senderRouter } from './routes/senders.js';
 import { slackRouter } from './routes/slack.js';
+import { emailRouter } from './routes/emails.js';
 import { bullBoardRouter } from './queue/dashboard.js';
 import { requireAuth } from './middleware/require-auth.js';
 
@@ -57,6 +58,7 @@ app.use('/auth', authRouter);
 app.use('/api', apiRouter);
 app.use('/api/senders', senderRouter);
 app.use('/api/campaigns', campaignRouter);
+app.use('/api/emails', emailRouter);
 app.use('/api/slack', slackRouter);
 app.use('/admin/queues', requireAuth, bullBoardRouter);
 app.use(notFoundHandler);

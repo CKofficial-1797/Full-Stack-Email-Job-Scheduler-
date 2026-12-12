@@ -12,6 +12,7 @@ import {
 import { deliverEmailJob } from './email-delivery.js';
 import { claimRateLimitNotification, reserveHourlySendSlot } from './rate-limiter.js';
 import { sendRateLimitNotification } from './slack.js';
+import { syncEmailJobSearchIndex } from './email-search.js';
 
 export const enqueueEmailJob = async (emailJob: { id: string; scheduledAt: Date }) => {
   const existingJob = await emailQueue.getJob(emailJob.id);
@@ -68,6 +69,9 @@ export const processEmailDelivery = async (
         lastError: `${reservation.scope ?? 'delivery'} hourly limit reached; deferred until ${reservation.nextAvailableAt.toISOString()}.`,
       },
     });
+    void syncEmailJobSearchIndex(emailJobId).catch((error) =>
+      console.error(`Unable to index deferred email job ${emailJobId}:`, error),
+    );
     if (await claimRateLimitNotification({ senderId: emailJob.senderId })) {
       await sendRateLimitNotification({
         userId: emailJob.campaign.userId,
@@ -103,12 +107,18 @@ export const processEmailDelivery = async (
         lastError: null,
       },
     });
+    void syncEmailJobSearchIndex(emailJobId).catch((error) =>
+      console.error(`Unable to index sent email job ${emailJobId}:`, error),
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown email delivery error.';
     await prisma.emailJob.updateMany({
       where: { id: emailJobId, status: EmailStatus.PROCESSING },
       data: { status: EmailStatus.SCHEDULED, lastError: message },
     });
+    void syncEmailJobSearchIndex(emailJobId).catch((error) =>
+      console.error(`Unable to index retrying email job ${emailJobId}:`, error),
+    );
     throw error;
   }
 };
@@ -129,6 +139,9 @@ export const markFinalDeliveryFailure = async (
       lastError: error.message,
     },
   });
+  void syncEmailJobSearchIndex(job.data.emailJobId).catch((error) =>
+    console.error(`Unable to index failed email job ${job.data.emailJobId}:`, error),
+  );
 };
 
 export const reconcileScheduledEmails = async () => {
