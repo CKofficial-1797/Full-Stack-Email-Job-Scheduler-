@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum EmailStatus {
+  SCHEDULED
+  PROCESSING
+  RATE_LIMITED
+  SENT
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id                 String             @id @default(uuid()) @db.Uuid
+  googleId           String             @unique @map("google_id")
+  email              String             @unique
+  name               String
+  avatarUrl          String?            @map("avatar_url")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  campaigns          Campaign[]
+  senders            Sender[]
+  slackInstallation  SlackInstallation?
+  idempotencyKeys    IdempotencyKey[]
+
+  @@map("users")
+}
+
+model Sender {
+  id                  String      @id @default(uuid()) @db.Uuid
+  userId              String      @map("user_id") @db.Uuid
+  email               String
+  displayName         String      @map("display_name")
+  smtpHost            String?     @map("smtp_host")
+  smtpPort            Int?        @map("smtp_port")
+  smtpUsername        String?     @map("smtp_username")
+  encryptedSmtpSecret String?     @map("encrypted_smtp_secret")
+  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns           Campaign[]
+  emails              EmailJob[]
+
+  @@unique([userId, email])
+  @@index([userId])
+  @@map("senders")
+}
+
+model Campaign {
+  id                  String         @id @default(uuid()) @db.Uuid
+  userId              String         @map("user_id") @db.Uuid
+  senderId            String?        @map("sender_id") @db.Uuid
+  subject             String
+  body                String         @db.Text
+  startsAt            DateTime       @map("starts_at") @db.Timestamptz(6)
+  delayBetweenMs      Int            @map("delay_between_ms")
+  hourlyLimit         Int            @map("hourly_limit")
+  status              CampaignStatus @default(DRAFT)
+  totalRecipients     Int            @default(0) @map("total_recipients")
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sender              Sender?        @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  emails              EmailJob[]
+
+  @@index([userId, status, startsAt])
+  @@map("campaigns")
+}
+
+model EmailJob {
+  id                 String      @id @default(uuid()) @db.Uuid
+  campaignId         String      @map("campaign_id") @db.Uuid
+  senderId           String?     @map("sender_id") @db.Uuid
+  recipientEmail     String      @map("recipient_email")
+  subject            String
+  body               String      @db.Text
+  scheduledAt        DateTime    @map("scheduled_at") @db.Timestamptz(6)
+  sentAt             DateTime?   @map("sent_at") @db.Timestamptz(6)
+  failedAt           DateTime?   @map("failed_at") @db.Timestamptz(6)
+  status             EmailStatus @default(SCHEDULED)
+  attemptCount       Int         @default(0) @map("attempt_count")
+  providerMessageId  String?     @map("provider_message_id")
+  bullmqJobId        String?     @unique @map("bullmq_job_id")
+  lastError          String?     @map("last_error") @db.Text
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  campaign           Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  sender             Sender?     @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, status])
+  @@index([senderId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("email_jobs")
+}
+
+model SlackInstallation {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @map("user_id") @db.Uuid
+  teamId             String   @map("team_id")
+  teamName           String?  @map("team_name")
+  encryptedBotToken  String   @map("encrypted_bot_token") @db.Text
+  defaultChannelId   String?  @map("default_channel_id")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@map("slack_installations")
+}
+
+model IdempotencyKey {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  route        String
+  key          String
+  requestHash  String   @map("request_hash")
+  responseCode Int?     @map("response_code")
+  responseBody Json?    @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(6)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, route, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}

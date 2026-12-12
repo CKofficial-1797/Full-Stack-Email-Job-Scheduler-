@@ -1,0 +1,43 @@
+{
+  "name": "@reachinbox/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc --project tsconfig.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit --project tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@prisma/client": "6.15.0",
+    "connect-pg-simple": "10.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-session": "1.18.1",
+    "passport": "0.7.0",
+    "passport-google-oauth20": "2.0.0",
+    "pg": "8.16.3",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/connect-pg-simple": "7.0.3",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/express-session": "1.18.2",
+    "@types/node": "^22.15.30",
+    "@types/passport": "1.0.17",
+    "@types/passport-google-oauth20": "2.0.16",
+    "@types/pg": "8.15.5",
+    "@types/supertest": "6.0.3",
+    "prisma": "6.15.0",
+    "supertest": "7.1.4",
+    "tsx": "^4.20.3",
+    "vitest": "3.2.4"
+  }
+}
