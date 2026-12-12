@@ -9,6 +9,10 @@ import { env } from './env.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { apiRouter } from './routes/api.js';
 import { authRouter } from './routes/auth.js';
+import { campaignRouter } from './routes/campaigns.js';
+import { senderRouter } from './routes/senders.js';
+import { bullBoardRouter } from './queue/dashboard.js';
+import { requireAuth } from './middleware/require-auth.js';
 
 export const app = express();
 
@@ -50,5 +54,8 @@ app.get('/health', (_request, response) => {
 
 app.use('/auth', authRouter);
 app.use('/api', apiRouter);
+app.use('/api/senders', senderRouter);
+app.use('/api/campaigns', campaignRouter);
+app.use('/admin/queues', requireAuth, bullBoardRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

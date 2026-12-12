@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @reachinbox/api --filter @reachinbox/web dev",
     "dev:api": "pnpm --filter @reachinbox/api dev",
+    "dev:worker": "pnpm --filter @reachinbox/api dev:worker",
     "dev:web": "pnpm --filter @reachinbox/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
