@@ -52,7 +52,7 @@ The local PostgreSQL, Redis, and Elasticsearch URLs in `.env.example` work with 
 | `MIN_SEND_INTERVAL_MS`                     | Global minimum gap between sends, default `2000`.            |
 | `DEFAULT_MAX_EMAILS_PER_HOUR_PER_SENDER`   | Sender-level UTC-hour quota, default `200`.                  |
 
-Follow [Google OAuth setup](docs/google-oauth-setup.md) and [Slack OAuth setup](docs/slack-oauth-setup.md) to create the required real integrations. OAuth is intentionally not mocked; without valid credentials, the dashboard displays the Google login entry but cannot establish a session.
+
 
 ## How it works
 
@@ -103,7 +103,7 @@ pnpm build
 docker compose ps
 ```
 
-The API test suite covers authorization boundaries, lead parsing, Redis rate reservations, and live Elasticsearch index/search initialization. See [the demo runbook](docs/demo-runbook.md) for a reviewer-friendly end-to-end demonstration, including restart persistence and rate-limit behavior.
+
 
 ## Project layout
 
