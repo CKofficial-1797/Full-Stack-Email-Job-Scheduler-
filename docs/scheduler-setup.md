@@ -12,6 +12,12 @@ pnpm dev:worker
 
 The worker is intentionally a separate process. Its startup reconciliation re-enqueues database records marked `SCHEDULED` when their deterministic BullMQ job is absent, covering a process interruption between database persistence and queue insertion.
 
+## Delivery pacing and hourly limits
+
+The worker applies a global queue limiter using `MIN_SEND_INTERVAL_MS`, so worker concurrency cannot create a burst that violates the configured minimum interval. Redis also reserves capacity atomically for both the campaign's `hourlyLimit` and `DEFAULT_MAX_EMAILS_PER_HOUR_PER_SENDER` in each UTC hour.
+
+When either limit is exhausted, the email remains `SCHEDULED`, its next delivery time is moved to the next UTC hour, and the active BullMQ job is deferred without consuming a delivery retry. If Slack is connected and has a default channel, the application posts one alert per sender in that hour. See [Slack OAuth setup](./slack-oauth-setup.md) for connection details.
+
 ## Required environment values
 
 Copy `.env.example` to `.env`. For Ethereal sender creation, set a unique encryption key before calling the sender endpoint:

@@ -9,6 +9,7 @@ import {
   type EmailDeliveryJobName,
 } from './queue/email-queue.js';
 import { env } from './env.js';
+import { closeRateLimitConnection } from './services/rate-limiter.js';
 import {
   markFinalDeliveryFailure,
   processEmailDelivery,
@@ -21,6 +22,7 @@ const worker = new Worker<EmailDeliveryJobData, void, EmailDeliveryJobName>(
   {
     connection: createWorkerConnection(),
     concurrency: env.WORKER_CONCURRENCY,
+    limiter: { max: 1, duration: env.MIN_SEND_INTERVAL_MS },
   },
 );
 
@@ -44,7 +46,7 @@ const start = async () => {
 
 const shutdown = async () => {
   await worker.close();
-  await Promise.all([closeQueueConnection(), prisma.$disconnect()]);
+  await Promise.all([closeQueueConnection(), closeRateLimitConnection(), prisma.$disconnect()]);
   process.exit(0);
 };
 
